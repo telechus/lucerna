@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Rust / Cargo build artifacts & lockfile
+/target/
+Cargo.lock
+**/*.rs.bk
+
+# JetBrains IDEs (RustRover / IntelliJ)
+.idea/
+*.iml
+
+# Visual Studio Code
+.vscode/
+
+# Rendered output artifacts (keep docs/assets/ if added later)
+/*.png
+/*.exr
+/*.mp4
+/*.svg
+/examples/*.png
+/examples/*.exr
+
+# OS metadata
+.DS_Store
+Thumbs.db

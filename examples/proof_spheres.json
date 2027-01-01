@@ -1,0 +1,48 @@
+{
+  "$comment": "SPDX-License-Identifier: MIT-0",
+  "background": [0.03, 0.05, 0.09],
+  "render_config": {
+    "output": "proof_json.exr",
+    "width": 800,
+    "height": 600,
+    "spp": 8,
+    "tone_mapper": "aces_filmic"
+  },
+  "camera": {
+    "pin_hole": {
+      "vertical_fov_deg": 45.0,
+      "transform": { "position": [0.0, 1.6, 5.2] }
+    }
+  },
+  "materials": {
+    "floor": { "lambertian": { "albedo": [0.75, 0.75, 0.78] } },
+    "terracotta": { "lambertian": { "albedo": [0.85, 0.32, 0.22] } },
+    "chrome": { "mirror": { "reflectance": [0.92, 0.94, 0.96] } }
+  },
+  "instances": [
+    { "material": "floor", "plane": {} },
+    {
+      "material": "terracotta",
+      "sphere": {},
+      "transform": { "position": [-1.2, 1.0, 0.0] }
+    },
+    {
+      "material": "chrome",
+      "sphere": {},
+      "transform": { "position": [1.2, 1.0, -0.35] }
+    },
+    {
+      "sphere": { "radius": 0.45 },
+      "emissive": { "radiance": [14.0, 12.5, 10.5] },
+      "transform": { "position": [0.0, 3.6, 0.5] }
+    }
+  ],
+  "lights": [
+    {
+      "point": {
+        "position": [3.2, 4.5, 3.5],
+        "intensity": [26.0, 24.0, 22.0]
+      }
+    }
+  ]
+}

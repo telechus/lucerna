@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT-0
+
+[header]
+
+text = "SPDX-License-Identifier: MIT-0"
+keywords = ["SPDX-License-Identifier"]
+
+[files]
+
+includes = [
+  "**/*.toml",
+  "**/*.rs",
+]
+
+excludes = [
+  "**/*.json",
+  "**/*.bson",
+  "**/*.png",
+  "**/*.exr",
+  "**/*.md",
+  "LICENSE-MIT-0",
+  "licenserc.toml",
+]
+
