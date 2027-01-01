@@ -6,6 +6,7 @@ pub mod framebuffer;
 pub mod geometry;
 pub mod integrator;
 pub mod material;
+pub mod media;
 pub mod render_snapshot;
 pub mod sink;
 

@@ -7,6 +7,8 @@ use lucerna_math::Spectrum;
 use super::{Lambertian, LambertianDef, Mirror, MirrorDef};
 use crate::geometry::SurfacePoint;
 use crate::material::emissive::{Emissive, EmissiveDef};
+use crate::media::homogenous_media::HomogeneousMedium;
+use crate::media::media_stack::{MediumId, MediumStack};
 
 bitflags::bitflags! {
   #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -19,6 +21,14 @@ bitflags::bitflags! {
   }
 }
 
+/// Zero-allocation return type for deterministic Whitted impulse branches.
+#[derive(Copy, Clone, Debug)]
+pub enum DeltaBranches<S: Spectrum> {
+    None,
+    One(BsdfSample<S>),
+    Two(BsdfSample<S>, BsdfSample<S>),
+}
+
 #[derive(Copy, Clone, Debug)]
 pub struct BsdfSample<S: Spectrum> {
     pub wi: Vec3,
@@ -26,6 +36,7 @@ pub struct BsdfSample<S: Spectrum> {
     pub pdf: f32,
     pub flags: BxdfFlags,
     pub eta: f32,
+    pub(crate) medium_transition: Option<(MediumId, bool)>,
 }
 
 pub trait Bsdf<S: Spectrum>: Send + Sync {
@@ -42,6 +53,22 @@ pub trait Bsdf<S: Spectrum>: Send + Sync {
     /// Evaluates discrete Dirac delta impulses (ideal mirror, ideal dielectric) for Whitted tracing.
     fn eval_delta(&self, _hit: &SurfacePoint, _wo: Vec3) -> Option<BsdfSample<S>> {
         None
+    }
+
+    /// Evaluates deterministic delta branches (e.g., mirror = One, dielectric = Two).
+    /// Integrators stay agnostic of concrete BSDF types.
+    #[inline]
+    fn eval_delta_branches(
+        &self,
+        hit: &SurfacePoint,
+        wo: Vec3,
+        _media_stack: &MediumStack,
+        _media_table: &[HomogeneousMedium<S>],
+    ) -> DeltaBranches<S> {
+        match self.eval_delta(hit, wo) {
+            Some(s) => DeltaBranches::One(s),
+            None => DeltaBranches::None,
+        }
     }
 
     /// Importance-samples an incident direction `wi` given uniform sample `u` in `[0, 1)^2`.

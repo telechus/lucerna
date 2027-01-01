@@ -63,6 +63,7 @@ impl<S: Spectrum> Bsdf<S> for Lambertian<S> {
             pdf,
             flags: self.flags(),
             eta: 1.0,
+            medium_transition: None,
         })
     }
 

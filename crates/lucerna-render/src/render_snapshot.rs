@@ -2,6 +2,8 @@
 
 use crate::camera::Camera;
 use crate::geometry::{Ray, Shape, SurfacePoint};
+use crate::media::homogenous_media::HomogeneousMedium;
+use crate::media::media_stack::MediumId;
 use crate::{Bsdf, EmittanceSampler};
 use glam::{Affine3A, Mat3, Mat4, Vec3};
 use lucerna_math::Spectrum;
@@ -73,7 +75,7 @@ pub struct Instance {
 }
 
 pub struct WorldHit {
-    pub hit: SurfacePoint,
+    pub surface_point: SurfacePoint,
     pub instance_id: u32,
     pub material_id: u32,
 }
@@ -86,7 +88,9 @@ pub struct RenderSnapshot<S: Spectrum> {
     /// Unbounded primitives (e.g., infinite Planes) tested outside the BVH.
     pub unbounded_instances: Vec<Instance>,
     pub emittance: EmittanceSampler<S>,
-    pub background: S,
+    pub environment: S,
+    pub media: Vec<HomogeneousMedium<S>>,
+    pub initial_media: Vec<MediumId>,
 }
 
 impl<S: Spectrum> RenderSnapshot<S> {
@@ -107,7 +111,7 @@ impl<S: Spectrum> RenderSnapshot<S> {
                 closest_t = hit.t;
                 inst.transform.hit_to_world(&mut hit);
                 best = Some(WorldHit {
-                    hit,
+                    surface_point: hit,
                     instance_id: idx as u32,
                     material_id: inst.material_id,
                 });

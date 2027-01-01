@@ -6,6 +6,8 @@ use std::fmt;
 use crate::{CameraDef, LightDef, MaterialRef, SceneDef};
 use glam::{Affine3A, Mat3, Mat4, Vec3};
 use lucerna_math::{Frame, Spectrum};
+use lucerna_render::media::homogenous_media::HomogeneousMedium;
+use lucerna_render::media::media_stack::{MediumId, VACUUM_MEDIUM};
 use lucerna_render::{
     Bsdf, Camera, DirectionalLight, EmissiveInstance, EmittanceSampler, Instance, MaterialDef,
     PinHoleCamera, PointLight, RenderSnapshot, RenderTransform, Shape,
@@ -174,7 +176,15 @@ pub fn bake_scene<S: Spectrum + 'static>(
         area_lights,
     };
 
-    let background = S::from_linear_rgb(Vec3::from_array(scene.background));
+    let environment = S::from_linear_rgb(Vec3::from_array(scene.background));
+
+    // Index 0 is reserved for VACUUM_MEDIUM (ior = 1.0, no absorption, priority = 0).
+    let media: Vec<HomogeneousMedium<S>> = vec![HomogeneousMedium {
+        ior: 1.0,
+        sigma_a: S::ZERO,
+        priority: 0,
+    }];
+    let initial_media: Vec<MediumId> = vec![VACUUM_MEDIUM];
 
     Ok(RenderSnapshot {
         camera,
@@ -183,7 +193,9 @@ pub fn bake_scene<S: Spectrum + 'static>(
         bounded_instances,
         unbounded_instances,
         emittance,
-        background,
+        environment,
+        media,
+        initial_media,
     })
 }
 

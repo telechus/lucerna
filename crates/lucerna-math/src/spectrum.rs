@@ -32,6 +32,7 @@ pub trait Spectrum:
     fn to_linear_rgb(&self) -> Vec3;
     fn from_linear_rgb(rgb: Vec3) -> Self;
 }
+
 macro_rules! impl_spectrum_ops {
     // 1. Non-generic wrapper types (e.g., RgbSpectrum(Vec3))
     ($ty:ident) => {
