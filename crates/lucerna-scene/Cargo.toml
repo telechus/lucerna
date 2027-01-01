@@ -15,8 +15,8 @@ lucerna-render = { workspace = true }
 glam = { workspace = true }
 nalgebra = { workspace = true }
 serde = { workspace = true }
-schemars = { workspace = true }
+#schemars = { workspace = true }
 toml = { workspace = true }
 bson = { workspace = true }
 serde_json = { workspace = true }
-thiserror = { workspace = true }
+#thiserror = { workspace = true }

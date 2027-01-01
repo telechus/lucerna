@@ -2,7 +2,6 @@
 
 use crate::media::homogenous_media::HomogeneousMedium;
 use lucerna_math::Spectrum;
-use std::ops::Mul;
 
 /// Maximum nesting depth of overlapping dielectric media along a single ray.
 /// 8 is ample for most optical assemblies (e.g., lens elements inside water

@@ -13,7 +13,6 @@ workspace = true
 [dependencies]
 lucerna-job = { workspace = true }
 lucerna-math = { workspace = true }
-lucerna-render = { workspace = true }
 lucerna-scene = { workspace = true }
 
 clap.workspace = true

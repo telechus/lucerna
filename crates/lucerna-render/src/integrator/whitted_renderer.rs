@@ -8,12 +8,9 @@ use crate::geometry::Ray;
 use crate::material::bsdf::DeltaBranches;
 use crate::media::media_stack::{MediumStack, apply_segment_transmittance};
 use crate::render_snapshot::RenderSnapshot;
-use glam::{DVec3, Vec2};
+use glam::Vec2;
 use lucerna_math::Spectrum;
 use rayon::prelude::*;
-
-/// Small geometric bias to prevent self-intersection ("shadow acne") along new rays.
-const RAY_EPSILON: f64 = 1e-4;
 
 #[inline]
 fn light_sample_uv(px: u32, py: u32, sample_idx: u32, depth: u32, seed: u32) -> (f32, Vec2) {

@@ -3,5 +3,5 @@
 pub mod homogenous_media;
 pub mod media_stack;
 
-use homogenous_media::HomogeneousMedium;
-use media_stack::{MediumId, MediumStack};
+pub use homogenous_media::HomogeneousMedium;
+pub use media_stack::{MediumId, MediumStack};

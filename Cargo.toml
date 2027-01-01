@@ -28,24 +28,24 @@ lucerna-render = { path = "./crates/lucerna-render" }
 
 # External shared crates
 nalgebra = { version = "0.35", features = ["serde-serialize"] }
-num-dual = "0.16"
+#num-dual = "0.16"
 glam = { version = "0.34", features = ["serde"] }
-roots = "0.0.8"
+#roots = "0.0.8"
 rayon = "1.12"
-rand = "0.10"
-rand_pcg = "0.10"
+#rand = "0.10"
+#rand_pcg = "0.10"
 bitflags = "2.13"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 toml = "1.2"
 bson = { version = "3.1", features = ["default", "serde"] }
-schemars = "1.2"
+#schemars = "1.2"
 image = "0.25"
 clap = { version = "4.6", features = ["derive"] }
-thiserror = "2.0"
-approx = "0.7"
-proptest = "1.12"
-criterion = "0.8"
+#thiserror = "2.0"
+#approx = "0.7"
+#proptest = "1.12"
+#criterion = "0.8"
 
 [profile.release]
 lto = "thin"
