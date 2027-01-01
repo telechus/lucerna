@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "lucerna-job"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+lucerna-math = { workspace = true }
+lucerna-render = { workspace = true }
+lucerna-scene = { workspace = true }

@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[header]
+
+text = "SPDX-License-Identifier: GPL-3.0-or-later"
+keywords = ["SPDX-License-Identifier"]
+
+[files]
+
+includes = [
+  "crates/**/*.rs",
+  "crates/**/Cargo.toml",
+  "Cargo.toml",
+]
+
+excludes = [
+  "target/**",
+  "examples/**",
+  "**/*.json",
+  "**/*.bson",
+  "**/*.png",
+  "**/*.exr",
+  "**/*.md",
+  "Cargo.lock",
+]
