@@ -60,4 +60,4 @@ jobs:
         run: hawkeye check
 
       - name: Check MIT-0 headers (examples/)
-        run: hawkeye check --config examples/licenserc.toml --base-dir examples
+        run: hawkeye check --config examples/licenserc.toml
