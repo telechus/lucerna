@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // crates/lucerna-render/src/lib.rs
-mod bsdf;
 pub mod camera;
 pub mod emittance;
 pub mod framebuffer;
