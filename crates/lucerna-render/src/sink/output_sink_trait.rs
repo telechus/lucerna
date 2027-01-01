@@ -3,6 +3,6 @@
 use crate::Framebuffer;
 
 pub trait OutputSink {
-  type Error;
-  fn write(&self, fb: &Framebuffer) -> Result<(), Self::Error>;
+    type Error;
+    fn write(&self, fb: &Framebuffer) -> Result<(), Self::Error>;
 }

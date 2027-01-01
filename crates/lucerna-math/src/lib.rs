@@ -14,6 +14,3 @@ pub use rotation::Rotation;
 pub use spectrum::{RgbSpectrum, Spectrum};
 pub use stretch::Stretch;
 pub use translation::Translation;
-
-
-

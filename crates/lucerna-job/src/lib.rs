@@ -3,4 +3,4 @@
 
 pub mod render_job;
 
-pub use render_job::{prepare_job, JobError, RenderJob};
+pub use render_job::{JobError, RenderJob, prepare_job};

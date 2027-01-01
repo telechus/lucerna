@@ -7,5 +7,5 @@ use crate::framebuffer::Framebuffer;
 use crate::render_snapshot::RenderSnapshot;
 
 pub trait Integrator<S: Spectrum>: Send + Sync {
-  fn render(&self, snapshot: &RenderSnapshot<S>, fb: &mut Framebuffer);
+    fn render(&self, snapshot: &RenderSnapshot<S>, fb: &mut Framebuffer);
 }

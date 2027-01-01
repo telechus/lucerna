@@ -4,4 +4,4 @@
 pub mod cli;
 pub mod sink;
 
-pub use cli::{run, Cli, CliError};
+pub use cli::{Cli, CliError, run};

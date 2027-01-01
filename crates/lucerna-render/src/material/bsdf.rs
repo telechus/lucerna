@@ -22,61 +22,61 @@ bitflags::bitflags! {
 
 #[derive(Copy, Clone, Debug)]
 pub struct BsdfSample<S: Spectrum> {
-  pub wi: Vec3,
-  pub f: S,
-  pub pdf: f32,
-  pub flags: BxdfFlags,
-  pub eta: f32,
+    pub wi: Vec3,
+    pub f: S,
+    pub pdf: f32,
+    pub flags: BxdfFlags,
+    pub eta: f32,
 }
 
 pub trait Bsdf<S: Spectrum>: Send + Sync {
-  fn flags(&self) -> BxdfFlags;
+    fn flags(&self) -> BxdfFlags;
 
-  #[inline]
-  fn emit(&self, _hit: &SurfacePoint, _wo: Vec3) -> S {
-    S::ZERO
-  }
+    #[inline]
+    fn emit(&self, _hit: &SurfacePoint, _wo: Vec3) -> S {
+        S::ZERO
+    }
 
-  /// Evaluates continuous BSDF `f(wo, wi) * |cos(theta_i)|` for non-delta lobes.
-  fn eval(&self, hit: &SurfacePoint, wo: Vec3, wi: Vec3) -> S;
+    /// Evaluates continuous BSDF `f(wo, wi) * |cos(theta_i)|` for non-delta lobes.
+    fn eval(&self, hit: &SurfacePoint, wo: Vec3, wi: Vec3) -> S;
 
-  /// Evaluates discrete Dirac delta impulses (ideal mirror, ideal dielectric) for Whitted tracing.
-  fn eval_delta(&self, _hit: &SurfacePoint, _wo: Vec3) -> Option<BsdfSample<S>> {
-    None
-  }
+    /// Evaluates discrete Dirac delta impulses (ideal mirror, ideal dielectric) for Whitted tracing.
+    fn eval_delta(&self, _hit: &SurfacePoint, _wo: Vec3) -> Option<BsdfSample<S>> {
+        None
+    }
 
-  /// Importance-samples an incident direction `wi` given uniform sample `u` in `[0, 1)^2`.
-  fn sample(&self, hit: &SurfacePoint, wo: Vec3, u: Vec2) -> Option<BsdfSample<S>>;
+    /// Importance-samples an incident direction `wi` given uniform sample `u` in `[0, 1)^2`.
+    fn sample(&self, hit: &SurfacePoint, wo: Vec3, u: Vec2) -> Option<BsdfSample<S>>;
 
-  /// Evaluates directional PDF for Multiple Importance Sampling (MIS).
-  fn pdf(&self, hit: &SurfacePoint, wo: Vec3, wi: Vec3) -> f32;
+    /// Evaluates directional PDF for Multiple Importance Sampling (MIS).
+    fn pdf(&self, hit: &SurfacePoint, wo: Vec3, wi: Vec3) -> f32;
 }
 
 /// Builds a right-handed orthonormal tangent basis `(tangent, bitangent, normal)` around unit vector `n`.
 #[inline]
 pub(crate) fn orthonormal_basis(n: Vec3) -> (Vec3, Vec3) {
-  let sign = if n.z >= 0.0 { 1.0 } else { -1.0 };
-  let a = -1.0 / (sign + n.z);
-  let b = n.x * n.y * a;
-  let tangent = Vec3::new(1.0 + sign * n.x * n.x * a, sign * b, -sign * n.x);
-  let bitangent = Vec3::new(b, sign + n.y * n.y * a, -n.y);
-  (tangent, bitangent)
+    let sign = if n.z >= 0.0 { 1.0 } else { -1.0 };
+    let a = -1.0 / (sign + n.z);
+    let b = n.x * n.y * a;
+    let tangent = Vec3::new(1.0 + sign * n.x * n.x * a, sign * b, -sign * n.x);
+    let bitangent = Vec3::new(b, sign + n.y * n.y * a, -n.y);
+    (tangent, bitangent)
 }
 
 /// Cosine-weighted hemisphere sampling around `n` (`pdf = cos(theta) / PI`).
 #[inline]
 pub(crate) fn sample_cosine_hemisphere(n: Vec3, u: Vec2) -> (Vec3, f32) {
-  let r = u.x.sqrt();
-  let phi = 2.0 * PI * u.y;
-  let (sin_phi, cos_phi) = phi.sin_cos();
-  let x = r * cos_phi;
-  let y = r * sin_phi;
-  let z = (1.0 - u.x).max(0.0).sqrt();
+    let r = u.x.sqrt();
+    let phi = 2.0 * PI * u.y;
+    let (sin_phi, cos_phi) = phi.sin_cos();
+    let x = r * cos_phi;
+    let y = r * sin_phi;
+    let z = (1.0 - u.x).max(0.0).sqrt();
 
-  let (t, b) = orthonormal_basis(n);
-  let wi = (t * x + b * y + n * z).normalize();
-  let pdf = z / PI;
-  (wi, pdf)
+    let (t, b) = orthonormal_basis(n);
+    let wi = (t * x + b * y + n * z).normalize();
+    let pdf = z / PI;
+    (wi, pdf)
 }
 
 macro_rules! define_material_defs {

@@ -4,9 +4,9 @@
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-  if let Err(err) = lucerna_cli::run() {
-    eprintln!("error: {err}");
-    return ExitCode::FAILURE;
-  }
-  ExitCode::SUCCESS
+    if let Err(err) = lucerna_cli::run() {
+        eprintln!("error: {err}");
+        return ExitCode::FAILURE;
+    }
+    ExitCode::SUCCESS
 }

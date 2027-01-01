@@ -6,6 +6,5 @@ pub mod scene_def;
 
 pub use bake::{bake_scene, BakeError};
 pub use scene_def::{
-  CameraDef, InstanceDef, LightDef, LoadError, MaterialRef, RenderConfig, SceneDef,
-  ToneMapKind,
+    CameraDef, InstanceDef, LightDef, LoadError, MaterialRef, RenderConfig, SceneDef, ToneMapKind,
 };

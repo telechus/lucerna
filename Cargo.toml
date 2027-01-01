@@ -16,6 +16,9 @@ edition = "2024"
 authors = ["Brian Hoff"]
 license = "GPL-3.0-or-later"
 
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
 [workspace.dependencies]
 # Internal workspace crates
 lucerna-job = { path = "./crates/lucerna-job" }

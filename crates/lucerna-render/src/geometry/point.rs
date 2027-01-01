@@ -11,16 +11,16 @@ use super::{Aabb, Ray, Shape, SurfacePoint};
 pub struct Point {}
 
 impl Shape for Point {
-  #[inline]
-  fn intersect(&self, _ray: &Ray) -> Option<SurfacePoint> {
-    None
-  }
+    #[inline]
+    fn intersect(&self, _ray: &Ray) -> Option<SurfacePoint> {
+        None
+    }
 
-  #[inline]
-  fn bounds(&self) -> Option<Aabb> {
-    Some(Aabb {
-      min: Vec3::ZERO,
-      max: Vec3::ZERO,
-    })
-  }
+    #[inline]
+    fn bounds(&self) -> Option<Aabb> {
+        Some(Aabb {
+            min: Vec3::ZERO,
+            max: Vec3::ZERO,
+        })
+    }
 }

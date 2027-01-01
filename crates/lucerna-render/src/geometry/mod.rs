@@ -5,9 +5,9 @@ pub mod aabb;
 pub mod plane;
 pub mod point;
 pub mod ray;
+pub mod shape;
 pub mod sphere;
 pub mod surface_point;
-pub mod shape;
 
 pub use aabb::Aabb;
 pub use plane::Plane;
