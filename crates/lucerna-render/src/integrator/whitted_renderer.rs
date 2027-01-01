@@ -109,12 +109,36 @@ impl WhittedRenderer {
         }
 
         let Some(hit) = snapshot.intersect(ray) else {
-            return snapshot.environment;
+            return snapshot.environment.eval(ray.direction);
         };
 
         let wo = -ray.direction;
         let bsdf = &snapshot.materials[hit.material_id as usize];
         let mut color = bsdf.emit(&hit.surface_point, wo);
+
+        // Direct lighting via the pluggable Light<S> trait.
+        let n = hit.surface_point.normal;
+        let (_, light_u) = light_sample_uv(px, py, sample_idx, depth, 0);
+        for light in &snapshot.emittance.lights {
+            let Some(ls) = light.sample_li(hit.surface_point.position, light_u) else {
+                continue;
+            };
+            let n_dot_l = ls.wi.dot(n);
+            if n_dot_l <= 0.0 {
+                continue;
+            }
+            let shadow_ray = Ray {
+                origin: hit.surface_point.position + n * self.ray_epsilon,
+                direction: ls.wi,
+                t_min: self.ray_epsilon,
+                t_max: (ls.distance - self.ray_epsilon).max(self.ray_epsilon),
+            };
+            if snapshot.occluded(&shadow_ray) {
+                continue;
+            }
+            let f = bsdf.eval(&hit.surface_point, wo, ls.wi);
+            color += f * ls.li * (n_dot_l / ls.pdf);
+        }
 
         // Specular / delta branches (mirrors, dielectrics) handled uniformly via trait.
         match bsdf.eval_delta_branches(&hit.surface_point, wo, media_stack, &snapshot.media) {

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::camera::Camera;
+use crate::environment::Environment;
 use crate::geometry::{Ray, Shape, SurfacePoint};
 use crate::media::homogenous_media::HomogeneousMedium;
 use crate::media::media_stack::MediumId;
@@ -88,7 +89,7 @@ pub struct RenderSnapshot<S: Spectrum> {
     /// Unbounded primitives (e.g., infinite Planes) tested outside the BVH.
     pub unbounded_instances: Vec<Instance>,
     pub emittance: EmittanceSampler<S>,
-    pub environment: S,
+    pub environment: Box<dyn Environment<S>>,
     pub media: Vec<HomogeneousMedium<S>>,
     pub initial_media: Vec<MediumId>,
 }
