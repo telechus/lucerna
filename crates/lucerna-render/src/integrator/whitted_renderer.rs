@@ -135,22 +135,21 @@ impl WhittedRenderer {
         }
 
         // 3. Recursive Dirac specular reflection / transmission
-        if let Some(delta) = bsdf.eval_delta(&oriented_hit, wo) {
-            if !delta.f.is_black() {
-                let offset_sign = if delta.wi.dot(shading_normal) >= 0.0 {
-                    1.0
-                } else {
-                    -1.0
-                };
-                let bounce_ray = Ray::new(
-                    hit.position + shading_normal * (offset_sign * self.ray_epsilon),
-                    delta.wi,
-                    self.ray_epsilon,
-                    f32::INFINITY,
-                );
-                radiance +=
-                    delta.f * self.trace(snapshot, &bounce_ray, depth + 1, px, py, sample_idx);
-            }
+        if let Some(delta) = bsdf.eval_delta(&oriented_hit, wo)
+            && !delta.f.is_black()
+        {
+            let offset_sign = if delta.wi.dot(shading_normal) >= 0.0 {
+                1.0
+            } else {
+                -1.0
+            };
+            let bounce_ray = Ray::new(
+                hit.position + shading_normal * (offset_sign * self.ray_epsilon),
+                delta.wi,
+                self.ray_epsilon,
+                f32::INFINITY,
+            );
+            radiance += delta.f * self.trace(snapshot, &bounce_ray, depth + 1, px, py, sample_idx);
         }
 
         radiance

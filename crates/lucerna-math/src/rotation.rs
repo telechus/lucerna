@@ -28,9 +28,12 @@ impl<T: RealField + Copy> Rotation<T> {
     pub fn from_to(from: Vector3<T>, to: Vector3<T>) -> Self {
         let quat = UnitQuaternion::rotation_between(&from, &to).unwrap_or_else(|| {
             let u = from.normalize();
-            let axis = if !(u.x.abs() > u.y.abs()) && !(u.x.abs() > u.z.abs()) {
+            let ax = u.x.abs();
+            let ay = u.y.abs();
+            let az = u.z.abs();
+            let axis = if ax <= ay && ax <= az {
                 Vector3::x_axis()
-            } else if !(u.y.abs() > u.z.abs()) {
+            } else if ay <= az {
                 Vector3::y_axis()
             } else {
                 Vector3::z_axis()

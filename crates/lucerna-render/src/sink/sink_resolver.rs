@@ -68,10 +68,11 @@ impl TryFrom<&SinkSpec> for ResolvedSink {
 
     fn try_from(spec: &SinkSpec) -> Result<Self, Self::Error> {
         // 1. Validate parent directory exists before starting expensive rendering
-        if let Some(parent) = spec.path.parent() {
-            if !parent.as_os_str().is_empty() && !parent.exists() {
-                return Err(SinkError::MissingParentDirectory(parent.to_path_buf()));
-            }
+        if let Some(parent) = spec.path.parent()
+            && !parent.as_os_str().is_empty()
+            && !parent.exists()
+        {
+            return Err(SinkError::MissingParentDirectory(parent.to_path_buf()));
         }
 
         // 2. Validate output format / extension

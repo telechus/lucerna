@@ -23,7 +23,7 @@ pub fn symmetric_to_stretch<T: RealField + Copy>(sym: &Matrix3<T>) -> Stretch<T>
     for _ in 0..15 {
         let off_diag = a[(0, 1)].abs() + a[(0, 2)].abs() + a[(1, 2)].abs();
         let diag_sum = a[(0, 0)].abs() + a[(1, 1)].abs() + a[(2, 2)].abs();
-        if !(off_diag > eps * diag_sum) {
+        if off_diag <= eps * diag_sum {
             break;
         }
 
@@ -32,9 +32,7 @@ pub fn symmetric_to_stretch<T: RealField + Copy>(sym: &Matrix3<T>) -> Stretch<T>
             let app = a[(p, p)];
             let aqq = a[(q, q)];
 
-            if !(apq.abs() > eps * (app.abs() + aqq.abs())) {
-                a[(p, q)] = zero;
-                a[(q, p)] = zero;
+            if apq.abs() <= eps * (app.abs() + aqq.abs()) {
                 continue;
             }
 
@@ -118,7 +116,7 @@ pub fn polar_decompose<T: RealField + Copy>(m: &Matrix3<T>) -> (Rotation<T>, Str
         let diff = (next_x - x).norm();
         x = next_x;
 
-        if !(diff > tol * x.norm()) {
+        if diff <= tol * x.norm() {
             break;
         }
     }
