@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/sink/mod.rs
+
 pub mod exr_sink;
 pub mod output_sink_trait;
 pub mod png_sink;

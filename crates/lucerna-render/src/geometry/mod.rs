@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/geometry/mod.rs
 
 pub mod aabb;
 pub mod plane;

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/geometry/sphere.rs
 
 use super::{Aabb, Ray, Shape, SurfacePoint, SurfaceSample};
 use core::f32::consts::{PI, TAU};

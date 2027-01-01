@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// lucerna-render/src/framebuffer.rs
 
 use crate::RenderSnapshot;
 use glam::Vec3;

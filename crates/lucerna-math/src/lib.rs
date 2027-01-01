@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// lucerna-math/src/lib.rs
 
 pub mod frame;
 pub mod rotation;

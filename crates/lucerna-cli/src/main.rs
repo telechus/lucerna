@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-cli/src/main.rs
 
 use std::process::ExitCode;
 

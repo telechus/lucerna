@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-job/src/render_job.rs
 
 use std::fmt;
 

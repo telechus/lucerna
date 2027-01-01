@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/material/lambertian.rs
 
 use core::f32::consts::FRAC_1_PI;
 use glam::{Vec2, Vec3};

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-scene/src/bake.rs
 
 use std::collections::HashMap;
 use std::fmt;

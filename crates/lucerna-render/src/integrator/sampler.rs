@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/integrator/sampler.rs
 
 use glam::Vec2;
 

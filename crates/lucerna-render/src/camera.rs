@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// lucerna-render/src/camera.rs
 
 use crate::geometry::Ray;
 use glam::{Affine3A, Vec2, Vec3};

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/sink/resolver.rs
 
 use std::fmt;
 use std::path::PathBuf;

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/emittance.rs
 
 use glam::{Vec2, Vec3};
 use lucerna_math::Spectrum;

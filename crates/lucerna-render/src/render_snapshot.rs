@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// lucerna-render/src/render_snapshot
 
 use crate::camera::Camera;
 use crate::geometry::{Ray, Shape, SurfacePoint};

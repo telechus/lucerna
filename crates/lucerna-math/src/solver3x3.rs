@@ -1,8 +1,4 @@
-/*
- * Copyright 2026 Brian Hoff
- *
- * SPDX-License-Identifier: GPL-3.0-or-later
- */
+// SPDX-License-Identifier: GPL-3.0-or-later
 
 use crate::rotation::Rotation;
 use crate::stretch::Stretch;

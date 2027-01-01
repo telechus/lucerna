@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/material/bsdf.rs
 
 use core::f32::consts::PI;
 use glam::{Vec2, Vec3};

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-scene/src/scene_def.rs
 
 use std::collections::BTreeMap;
 use std::fmt;

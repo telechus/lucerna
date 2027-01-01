@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/material/mod.rs
 
 pub mod bsdf;
 pub mod emissive;

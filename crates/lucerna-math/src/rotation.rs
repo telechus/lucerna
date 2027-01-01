@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-math/src/rotation.rs
 
 use crate::translation::Translation;
 use nalgebra::{Quaternion, RealField, UnitQuaternion, Vector3};

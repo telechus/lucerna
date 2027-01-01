@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-render/src/geometry/point.rs
 
 use glam::Vec3;
 use serde::{Deserialize, Serialize};

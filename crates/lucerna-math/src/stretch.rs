@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-math/src/stretch.rs
 
 use crate::frame::Frame;
 use crate::rotation::Rotation;

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// crates/lucerna-cli/src/sink/tone_map.rs
 
 use glam::Vec3;
 
