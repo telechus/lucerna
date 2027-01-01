@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: CI
+
+on:
+  push:
+    branches: ["main", "master"]
+  pull_request:
+    branches: ["main", "master"]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-Dwarnings"
+
+jobs:
+  check-and-test:
+    name: Build, Lint & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo registry & build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Verify formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+      - name: Smoke-test starter scenes (TOML -> PNG & JSON -> EXR)
+        run: |
+          cargo run --release -p lucerna-cli -- --scene examples/proof_spheres.toml --output /tmp/proof_toml.png --width 160 --height 120 --spp 2
+          cargo run --release -p lucerna-cli -- --scene examples/proof_spheres.json --output /tmp/proof_json.exr --width 160 --height 120 --spp 2
+          test -s /tmp/proof_toml.png
+          test -s /tmp/proof_json.exr
+
+  license-headers:
+    name: SPDX License Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install hawkeye
+        uses: taiki-e/install-action@v2
+        with:
+          tool: hawkeye
+
+      - name: Check GPL-3.0-or-later headers (crates/)
+        run: hawkeye check
+
+      - name: Check MIT-0 headers (examples/)
+        run: hawkeye check --config examples/licenserc.toml --base-dir examples
