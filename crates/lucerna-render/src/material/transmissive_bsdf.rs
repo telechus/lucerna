@@ -92,7 +92,9 @@ impl<S: Spectrum> TransmissiveBsdf<S> {
         u: f64,
     ) -> (DVec3, S, bool, bool) {
         let split = self.evaluate_split(wo, shading_normal, front_face, media_stack, media_table);
-        if let Some(wt) = split.refract_dir && u >= split.fresnel {
+        if let Some(wt) = split.refract_dir
+            && u >= split.fresnel
+        {
             // Transmitted: PDF is (1 - F), cancels with (1 - F) Fresnel factor.
             return (wt, self.tint, true, split.entering);
         }

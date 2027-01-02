@@ -81,7 +81,9 @@ impl MediumStack {
             return;
         }
         // Search from top to handle slightly overlapping or interleaved exits cleanly.
-        if let Some(pos) = self.entries[..self.len].iter().rposition(|&m| m == id) && pos > 0 {
+        if let Some(pos) = self.entries[..self.len].iter().rposition(|&m| m == id)
+            && pos > 0
+        {
             for i in pos..(self.len - 1) {
                 self.entries[i] = self.entries[i + 1];
             }

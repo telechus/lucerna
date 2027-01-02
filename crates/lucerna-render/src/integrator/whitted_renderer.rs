@@ -12,6 +12,16 @@ use glam::Vec2;
 use lucerna_math::Spectrum;
 use rayon::prelude::*;
 
+#[derive(Clone, Copy)]
+struct TraceCtx<'a, S: Spectrum> {
+    snapshot: &'a RenderSnapshot<S>,
+    media_stack: &'a MediumStack,
+    depth: u32,
+    px: u32,
+    py: u32,
+    sample_idx: u32,
+}
+
 #[inline]
 fn light_sample_uv(px: u32, py: u32, sample_idx: u32, depth: u32, seed: u32) -> (f32, Vec2) {
     let base = hash_u32(
@@ -56,17 +66,12 @@ impl Default for WhittedRenderer {
 impl WhittedRenderer {
     fn trace_branch<S: Spectrum>(
         &self,
-        snapshot: &RenderSnapshot<S>,
+        ctx: TraceCtx<S>,
         hit_pos: glam::Vec3,
         normal: glam::Vec3,
         sample: BsdfSample<S>,
-        media_stack: &MediumStack,
-        depth: u32,
-        px: u32,
-        py: u32,
-        sample_idx: u32,
     ) -> S {
-        let mut next_stack = *media_stack;
+        let mut next_stack = *ctx.media_stack;
         if let Some((medium_id, entering)) = sample.medium_transition {
             next_stack.apply_transmission(medium_id, entering);
         }
@@ -83,43 +88,33 @@ impl WhittedRenderer {
             t_max: f32::INFINITY,
         };
 
-        sample.f
-            * self.trace(
-                snapshot,
-                &sub_ray,
-                &next_stack,
-                depth + 1,
-                px,
-                py,
-                sample_idx,
-            )
+        let next_ctx = TraceCtx {
+            snapshot: ctx.snapshot,
+            media_stack: &next_stack,
+            depth: ctx.depth + 1,
+            px: ctx.px,
+            py: ctx.py,
+            sample_idx: ctx.sample_idx,
+        };
+        sample.f * self.trace(next_ctx, &sub_ray)
     }
-    fn trace<S: Spectrum>(
-        &self,
-        snapshot: &RenderSnapshot<S>,
-        ray: &Ray,
-        media_stack: &MediumStack,
-        depth: u32,
-        px: u32,
-        py: u32,
-        sample_idx: u32,
-    ) -> S {
-        if depth >= self.max_depth {
+    fn trace<S: Spectrum>(&self, ctx: TraceCtx<'_, S>, ray: &Ray) -> S {
+        if ctx.depth >= self.max_depth {
             return S::ZERO;
         }
 
-        let Some(hit) = snapshot.intersect(ray) else {
-            return snapshot.environment.eval(ray.direction);
+        let Some(hit) = ctx.snapshot.intersect(ray) else {
+            return ctx.snapshot.environment.eval(ray.direction);
         };
 
         let wo = -ray.direction;
-        let bsdf = &snapshot.materials[hit.material_id as usize];
+        let bsdf = &ctx.snapshot.materials[hit.material_id as usize];
         let mut color = bsdf.emit(&hit.surface_point, wo);
 
         // Direct lighting via the pluggable Light<S> trait.
         let n = hit.surface_point.normal;
-        let (_, light_u) = light_sample_uv(px, py, sample_idx, depth, 0);
-        for light in &snapshot.emittance.lights {
+        let (_, light_u) = light_sample_uv(ctx.px, ctx.py, ctx.sample_idx, ctx.depth, 0);
+        for light in &ctx.snapshot.emittance.lights {
             let Some(ls) = light.sample_li(hit.surface_point.position, light_u) else {
                 continue;
             };
@@ -133,7 +128,7 @@ impl WhittedRenderer {
                 t_min: self.ray_epsilon,
                 t_max: (ls.distance - self.ray_epsilon).max(self.ray_epsilon),
             };
-            if snapshot.occluded(&shadow_ray) {
+            if ctx.snapshot.occluded(&shadow_ray) {
                 continue;
             }
             let f = bsdf.eval(&hit.surface_point, wo, ls.wi);
@@ -141,43 +136,25 @@ impl WhittedRenderer {
         }
 
         // Specular / delta branches (mirrors, dielectrics) handled uniformly via trait.
-        match bsdf.eval_delta_branches(&hit.surface_point, wo, media_stack, &snapshot.media) {
+        match bsdf.eval_delta_branches(&hit.surface_point, wo, ctx.media_stack, &ctx.snapshot.media)
+        {
             DeltaBranches::None => {}
             DeltaBranches::One(s) => {
-                color += self.trace_branch(
-                    snapshot,
-                    hit.surface_point.position,
-                    hit.surface_point.normal,
-                    s,
-                    media_stack,
-                    depth,
-                    px,
-                    py,
-                    sample_idx,
-                );
+                color +=
+                    self.trace_branch(ctx, hit.surface_point.position, hit.surface_point.normal, s);
             }
             DeltaBranches::Two(s0, s1) => {
                 color += self.trace_branch(
-                    snapshot,
+                    ctx,
                     hit.surface_point.position,
                     hit.surface_point.normal,
                     s0,
-                    media_stack,
-                    depth,
-                    px,
-                    py,
-                    sample_idx,
                 );
                 color += self.trace_branch(
-                    snapshot,
+                    ctx,
                     hit.surface_point.position,
                     hit.surface_point.normal,
                     s1,
-                    media_stack,
-                    depth,
-                    px,
-                    py,
-                    sample_idx,
                 );
             }
         }
@@ -185,8 +162,8 @@ impl WhittedRenderer {
         apply_segment_transmittance(
             color,
             hit.surface_point.t as f64,
-            media_stack,
-            &snapshot.media,
+            ctx.media_stack,
+            &ctx.snapshot.media,
         )
     }
 }
@@ -212,8 +189,15 @@ impl<S: Spectrum> Integrator<S> for WhittedRenderer {
                             .camera
                             .generate_ray(px, py_u32, width, height, cam_sample);
                         let media_stack = MediumStack::from_initial(&snapshot.initial_media);
-                        accum += self.trace(snapshot, &cam_ray.ray, &media_stack, 0, px, py_u32, s)
-                            * cam_ray.weight;
+                        let ctx = TraceCtx {
+                            snapshot,
+                            media_stack: &media_stack,
+                            depth: 0,
+                            px,
+                            py: py_u32,
+                            sample_idx: s,
+                        };
+                        accum += self.trace(ctx, &cam_ray.ray) * cam_ray.weight;
                     }
                     let idx = px as usize;
                     color_row[idx] = (accum * inv_spp).to_linear_rgb();
