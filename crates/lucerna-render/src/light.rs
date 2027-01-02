@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Pluggable light/emitter abstraction mirroring `Bsdf<S>`.
 
 use glam::{Vec2, Vec3};

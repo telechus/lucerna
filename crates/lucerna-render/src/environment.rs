@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Miss-ray environment evaluation (solid background, sky gradient, future HDRI).
 
 use glam::Vec3;
