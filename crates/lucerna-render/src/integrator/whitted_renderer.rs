@@ -1,14 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+use super::integrator_trait::Integrator;
+use super::sampler::{PixelSampler, hash_u32};
+use crate::BsdfSample;
+use crate::framebuffer::Framebuffer;
+use crate::geometry::Ray;
+use crate::material::bsdf::DeltaBranches;
+use crate::media::media_stack::{MediumStack, apply_segment_transmittance};
+use crate::render_snapshot::RenderSnapshot;
 use glam::Vec2;
 use lucerna_math::Spectrum;
 use rayon::prelude::*;
 
-use super::integrator_trait::Integrator;
-use super::sampler::{PixelSampler, hash_u32};
-use crate::framebuffer::Framebuffer;
-use crate::geometry::Ray;
-use crate::render_snapshot::RenderSnapshot;
+#[derive(Clone, Copy)]
+struct TraceCtx<'a, S: Spectrum> {
+    snapshot: &'a RenderSnapshot<S>,
+    media_stack: &'a MediumStack,
+    depth: u32,
+    px: u32,
+    py: u32,
+    sample_idx: u32,
+}
 
 #[inline]
 fn light_sample_uv(px: u32, py: u32, sample_idx: u32, depth: u32, seed: u32) -> (f32, Vec2) {
@@ -52,106 +64,107 @@ impl Default for WhittedRenderer {
 }
 
 impl WhittedRenderer {
-    fn trace<S: Spectrum>(
+    fn trace_branch<S: Spectrum>(
         &self,
-        snapshot: &RenderSnapshot<S>,
-        ray: &Ray,
-        depth: u32,
-        px: u32,
-        py: u32,
-        sample_idx: u32,
+        ctx: TraceCtx<S>,
+        hit_pos: glam::Vec3,
+        normal: glam::Vec3,
+        sample: BsdfSample<S>,
     ) -> S {
-        if depth >= self.max_depth {
+        let mut next_stack = *ctx.media_stack;
+        if let Some((medium_id, entering)) = sample.medium_transition {
+            next_stack.apply_transmission(medium_id, entering);
+        }
+
+        let offset = if sample.wi.dot(normal) >= 0.0 {
+            normal * self.ray_epsilon
+        } else {
+            -normal * self.ray_epsilon
+        };
+        let sub_ray = Ray {
+            origin: hit_pos + offset,
+            direction: sample.wi,
+            t_min: self.ray_epsilon,
+            t_max: f32::INFINITY,
+        };
+
+        let next_ctx = TraceCtx {
+            snapshot: ctx.snapshot,
+            media_stack: &next_stack,
+            depth: ctx.depth + 1,
+            px: ctx.px,
+            py: ctx.py,
+            sample_idx: ctx.sample_idx,
+        };
+        sample.f * self.trace(next_ctx, &sub_ray)
+    }
+    fn trace<S: Spectrum>(&self, ctx: TraceCtx<'_, S>, ray: &Ray) -> S {
+        if ctx.depth >= self.max_depth {
             return S::ZERO;
         }
 
-        let Some(world_hit) = snapshot.intersect(ray) else {
-            return snapshot.background;
+        let Some(hit) = ctx.snapshot.intersect(ray) else {
+            return ctx.snapshot.environment.eval(ray.direction);
         };
 
-        let hit = &world_hit.hit;
-        let bsdf = &snapshot.materials[world_hit.material_id as usize];
-        let wo = (-ray.direction).normalize();
+        let wo = -ray.direction;
+        let bsdf = &ctx.snapshot.materials[hit.material_id as usize];
+        let mut color = bsdf.emit(&hit.surface_point, wo);
 
-        let shading_normal = if hit.normal.dot(wo) >= 0.0 {
-            hit.normal
-        } else {
-            -hit.normal
-        };
-        let mut oriented_hit = *hit;
-        oriented_hit.normal = shading_normal;
-
-        // 1. Self-emission if this surface is an area light source
-        let mut radiance = bsdf.emit(&oriented_hit, wo);
-
-        // 2. Direct illumination via unified EmittanceSampler (point, directional, & area lights)
-        let n_light_samples = self.direct_light_samples.max(1);
-        if snapshot.emittance.total_lights() > 0 {
-            let mut direct = S::ZERO;
-            for ls_idx in 0..n_light_samples {
-                let sub_idx = sample_idx
-                    .wrapping_mul(n_light_samples)
-                    .wrapping_add(ls_idx);
-                let (u_select, u_surface) =
-                    light_sample_uv(px, py, sub_idx, depth, self.sampler.seed);
-
-                if let Some(sample) =
-                    snapshot
-                        .emittance
-                        .sample_li(snapshot, hit.position, u_select, u_surface)
-                {
-                    if sample.pdf_omega <= 0.0 || sample.li.is_black() {
-                        continue;
-                    }
-                    if shading_normal.dot(sample.wi) <= 0.0 {
-                        continue;
-                    }
-
-                    let f = bsdf.eval(&oriented_hit, wo, sample.wi);
-                    if f.is_black() {
-                        continue;
-                    }
-
-                    let max_dist = if sample.distance.is_finite() {
-                        (sample.distance - self.ray_epsilon).max(self.ray_epsilon)
-                    } else {
-                        f32::INFINITY
-                    };
-
-                    let shadow_ray = Ray::new(
-                        hit.position + shading_normal * self.ray_epsilon,
-                        sample.wi,
-                        self.ray_epsilon,
-                        max_dist,
-                    );
-
-                    if !snapshot.occluded(&shadow_ray) {
-                        direct += (f * sample.li) / sample.pdf_omega;
-                    }
-                }
-            }
-            radiance += direct / (n_light_samples as f32);
-        }
-
-        // 3. Recursive Dirac specular reflection / transmission
-        if let Some(delta) = bsdf.eval_delta(&oriented_hit, wo)
-            && !delta.f.is_black()
-        {
-            let offset_sign = if delta.wi.dot(shading_normal) >= 0.0 {
-                1.0
-            } else {
-                -1.0
+        // Direct lighting via the pluggable Light<S> trait.
+        let n = hit.surface_point.normal;
+        let (_, light_u) = light_sample_uv(ctx.px, ctx.py, ctx.sample_idx, ctx.depth, 0);
+        for light in &ctx.snapshot.emittance.lights {
+            let Some(ls) = light.sample_li(hit.surface_point.position, light_u) else {
+                continue;
             };
-            let bounce_ray = Ray::new(
-                hit.position + shading_normal * (offset_sign * self.ray_epsilon),
-                delta.wi,
-                self.ray_epsilon,
-                f32::INFINITY,
-            );
-            radiance += delta.f * self.trace(snapshot, &bounce_ray, depth + 1, px, py, sample_idx);
+            let n_dot_l = ls.wi.dot(n);
+            if n_dot_l <= 0.0 {
+                continue;
+            }
+            let shadow_ray = Ray {
+                origin: hit.surface_point.position + n * self.ray_epsilon,
+                direction: ls.wi,
+                t_min: self.ray_epsilon,
+                t_max: (ls.distance - self.ray_epsilon).max(self.ray_epsilon),
+            };
+            if ctx.snapshot.occluded(&shadow_ray) {
+                continue;
+            }
+            let f = bsdf.eval(&hit.surface_point, wo, ls.wi);
+            color += f * ls.li * (n_dot_l / ls.pdf);
         }
 
-        radiance
+        // Specular / delta branches (mirrors, dielectrics) handled uniformly via trait.
+        match bsdf.eval_delta_branches(&hit.surface_point, wo, ctx.media_stack, &ctx.snapshot.media)
+        {
+            DeltaBranches::None => {}
+            DeltaBranches::One(s) => {
+                color +=
+                    self.trace_branch(ctx, hit.surface_point.position, hit.surface_point.normal, s);
+            }
+            DeltaBranches::Two(s0, s1) => {
+                color += self.trace_branch(
+                    ctx,
+                    hit.surface_point.position,
+                    hit.surface_point.normal,
+                    s0,
+                );
+                color += self.trace_branch(
+                    ctx,
+                    hit.surface_point.position,
+                    hit.surface_point.normal,
+                    s1,
+                );
+            }
+        }
+
+        apply_segment_transmittance(
+            color,
+            hit.surface_point.t as f64,
+            ctx.media_stack,
+            &ctx.snapshot.media,
+        )
     }
 }
 
@@ -175,8 +188,16 @@ impl<S: Spectrum> Integrator<S> for WhittedRenderer {
                         let cam_ray = snapshot
                             .camera
                             .generate_ray(px, py_u32, width, height, cam_sample);
-                        accum +=
-                            self.trace(snapshot, &cam_ray.ray, 0, px, py_u32, s) * cam_ray.weight;
+                        let media_stack = MediumStack::from_initial(&snapshot.initial_media);
+                        let ctx = TraceCtx {
+                            snapshot,
+                            media_stack: &media_stack,
+                            depth: 0,
+                            px,
+                            py: py_u32,
+                            sample_idx: s,
+                        };
+                        accum += self.trace(ctx, &cam_ray.ray) * cam_ray.weight;
                     }
                     let idx = px as usize;
                     color_row[idx] = (accum * inv_spp).to_linear_rgb();

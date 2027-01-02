@@ -6,9 +6,12 @@ use std::fmt;
 use crate::{CameraDef, LightDef, MaterialRef, SceneDef};
 use glam::{Affine3A, Mat3, Mat4, Vec3};
 use lucerna_math::{Frame, Spectrum};
+use lucerna_render::environment::{Environment, SolidEnvironment};
+use lucerna_render::media::homogenous_media::HomogeneousMedium;
+use lucerna_render::media::media_stack::{MediumId, VACUUM_MEDIUM};
 use lucerna_render::{
-    Bsdf, Camera, DirectionalLight, EmissiveInstance, EmittanceSampler, Instance, MaterialDef,
-    PinHoleCamera, PointLight, RenderSnapshot, RenderTransform, Shape,
+    Bsdf, Camera, DirectionalLight, EmittanceSampler, Instance, Light, MaterialDef, PinHoleCamera,
+    PointLight, RenderSnapshot, RenderTransform, Shape,
 };
 use nalgebra::Matrix4;
 
@@ -75,22 +78,20 @@ pub fn bake_scene<S: Spectrum + 'static>(
     let mut shapes: Vec<Box<dyn Shape>> = Vec::with_capacity(scene.instances.len());
     let mut bounded_instances = Vec::new();
     let mut unbounded_instances = Vec::new();
-    let mut area_lights = Vec::new();
 
     for (idx, inst_def) in scene.instances.iter().enumerate() {
-        let (material_id, resolved_mat_def) = match &inst_def.material {
-            MaterialRef::Named { material } => {
-                *mat_lookup
-                    .get(material.as_str())
-                    .ok_or_else(|| BakeError::UnknownMaterial {
-                        instance_index: idx,
-                        name: material.clone(),
-                    })?
-            }
+        let material_id = match &inst_def.material {
+            MaterialRef::Named { material } => mat_lookup
+                .get(material.as_str())
+                .map(|(id, _)| *id)
+                .ok_or_else(|| BakeError::UnknownMaterial {
+                    instance_index: idx,
+                    name: material.clone(),
+                })?,
             MaterialRef::Inline(mat_def) => {
                 let id = materials.len() as u32;
                 materials.push(mat_def.into());
-                (id, mat_def)
+                id
             }
         };
 
@@ -102,7 +103,6 @@ pub fn bake_scene<S: Spectrum + 'static>(
         let shape_id = shapes.len() as u32;
         let shape: Box<dyn Shape> = inst_def.shape.clone().into();
         let is_bounded = shape.bounds().is_some();
-        let local_area = shape.area();
         shapes.push(shape);
 
         let instance = Instance {
@@ -113,27 +113,13 @@ pub fn bake_scene<S: Spectrum + 'static>(
         };
 
         if is_bounded {
-            let bounded_idx = bounded_instances.len() as u32;
             bounded_instances.push(instance);
-
-            if let MaterialDef::Emissive(em) = resolved_mat_def {
-                let has_emission =
-                    em.radiance[0] > 0.0 || em.radiance[1] > 0.0 || em.radiance[2] > 0.0;
-                if has_emission && local_area > 0.0 {
-                    let world_area = local_area * transform_area_scale(&transform);
-                    area_lights.push(EmissiveInstance {
-                        instance_index: bounded_idx,
-                        world_area,
-                    });
-                }
-            }
         } else {
             unbounded_instances.push(instance);
         }
     }
 
-    let mut point_lights = Vec::new();
-    let mut directional_lights = Vec::new();
+    let mut lights: Vec<Box<dyn Light<S>>> = Vec::with_capacity(scene.lights.len());
 
     for (light_idx, light_def) in scene.lights.iter().enumerate() {
         match *light_def {
@@ -141,10 +127,10 @@ pub fn bake_scene<S: Spectrum + 'static>(
                 position,
                 intensity,
             } => {
-                point_lights.push(PointLight {
+                lights.push(Box::new(PointLight {
                     position: Vec3::new(position[0] as f32, position[1] as f32, position[2] as f32),
                     intensity: S::from_linear_rgb(Vec3::from_array(intensity)),
-                });
+                }));
             }
             LightDef::Directional {
                 direction,
@@ -160,21 +146,27 @@ pub fn bake_scene<S: Spectrum + 'static>(
                         light_index: light_idx,
                     });
                 }
-                directional_lights.push(DirectionalLight {
+                lights.push(Box::new(DirectionalLight {
                     direction: dir.normalize(),
                     irradiance: S::from_linear_rgb(Vec3::from_array(irradiance)),
-                });
+                }));
             }
         }
     }
 
-    let emittance = EmittanceSampler {
-        point_lights,
-        directional_lights,
-        area_lights,
-    };
+    let emittance = EmittanceSampler::new(lights);
 
-    let background = S::from_linear_rgb(Vec3::from_array(scene.background));
+    let environment: Box<dyn Environment<S>> = Box::new(SolidEnvironment::new(S::from_linear_rgb(
+        Vec3::from_array(scene.background),
+    )));
+
+    // Index 0 is reserved for VACUUM_MEDIUM (ior = 1.0, no absorption, priority = 0).
+    let media: Vec<HomogeneousMedium<S>> = vec![HomogeneousMedium {
+        ior: 1.0,
+        sigma_a: S::ZERO,
+        priority: 0,
+    }];
+    let initial_media: Vec<MediumId> = vec![VACUUM_MEDIUM];
 
     Ok(RenderSnapshot {
         camera,
@@ -183,7 +175,9 @@ pub fn bake_scene<S: Spectrum + 'static>(
         bounded_instances,
         unbounded_instances,
         emittance,
-        background,
+        environment,
+        media,
+        initial_media,
     })
 }
 
@@ -232,23 +226,6 @@ fn bake_transform(frame: &Frame<f64>) -> Option<RenderTransform> {
             to_world,
             normal_to_world,
         })
-    }
-}
-
-#[inline]
-fn transform_area_scale(transform: &RenderTransform) -> f32 {
-    match *transform {
-        RenderTransform::Rigid { .. } => 1.0,
-        RenderTransform::Affine { to_world, .. } => {
-            let c0 = to_world.x_axis.truncate();
-            let c1 = to_world.y_axis.truncate();
-            let c2 = to_world.z_axis.truncate();
-            let area_sq = (c0.cross(c1).length_squared()
-                + c1.cross(c2).length_squared()
-                + c2.cross(c0).length_squared())
-                / 3.0;
-            area_sq.sqrt().max(1e-6)
-        }
     }
 }
 
